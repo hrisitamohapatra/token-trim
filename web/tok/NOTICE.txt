@@ -1,0 +1,7 @@
+These files are built from js-tiktoken 1.0.21 (https://github.com/dqbd/tiktoken),
+MIT License. The rank files contain OpenAI's o200k_base and cl100k_base encodings
+from openai/tiktoken (MIT License).
+
+lite.js        = js-tiktoken/lite bundled as a plain script (global: TT)
+*_base.js      = rank data wrapped as window.TT_RANKS.<name>, so the page also works
+                 when opened straight from disk (file://), where ES module imports fail.

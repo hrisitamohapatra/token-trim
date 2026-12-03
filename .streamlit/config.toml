@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#472F26"            # Dark Gray Brown
+backgroundColor = "#FEF0B6"         # Light Yellow
+secondaryBackgroundColor = "#BBD3E0" # Light Azure
+textColor = "#472F26"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false

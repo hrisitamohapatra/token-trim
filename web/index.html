@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Trim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument, calm and exact, numbers first.
+   IDEA: a sample goes in, a filtered sample comes out, and a gauge shows what was removed.
+   PICTURE: the working tool itself: input and output panes, with the live savings readout above.
+   COLOUR and TYPE: Light Yellow #FEF0B6, Light Azure #BBD3E0, Dark Gray Brown #472F26 only; Red Hat Display, Text and Mono.
+   LAYOUT: readout band, then input|output, then steps with per-step bars beside cost, then token view. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fef0b6,#2b1c16);--ink:light-dark(#472f26,#fef0b6);--mute:light-dark(#7a5f53,#bbd3e0);
+--panel:light-dark(#fffbea,#472f26);--line:light-dark(#ecd98f,#63473b);--soft:light-dark(#e3edf3,#563a30);
+--band:#472f26;--bandink:#fef0b6;--choc:#472f26;--hot:light-dark(#472f26,#bbd3e0);--hotink:light-dark(#fef0b6,#472f26);
+--hotsoft:light-dark(#bbd3e0,#5d4a42);--focus:light-dark(#2f6a8a,#bbd3e0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Red Hat Display",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:700 21px/1.2 "Red Hat Display",sans-serif;margin:0}
+.lede{margin:0;color:#bbd3e0;max-width:62ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:26px;background:#472f26;border:1px solid #bbd3e0;border-radius:12px;overflow:hidden}
+.stat{background:#bbd3e0;color:#472f26;padding:16px 18px}
+.stat b{display:block;font:700 clamp(28px,3.6vw,40px)/1.05 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:14px;color:#5a4036}
+.stat.hot{background:#fef0b6;color:#472f26}.stat.hot span{color:#5a4036}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.meta{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+textarea,.out{font:14.5px/1.55 "Red Hat Mono",ui-monospace,monospace;color:var(--ink);background:transparent;border:0;padding:14px;width:100%;min-height:360px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{font-size:16px}@media(min-width:900px){textarea{font-size:14.5px}}
+.out{overflow:auto;max-height:520px;margin:0}
+textarea:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:0 0 12px 12px}
+button,select,input[type=number]{font:500 15px "Red Hat Text",sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button:hover{border-color:var(--mute)}
+button.pri{background:var(--hot);border-color:var(--hot);color:var(--hotink)}
+input[type=number]{font-size:16px;width:100%;font-variant-numeric:tabular-nums}
+:is(button,select,input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:13px;color:var(--mute)}
+.status.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1aa36b;margin-right:6px}
+.grid3{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.strat{list-style:none;margin:0;padding:4px 0}
+.strat li{display:grid;grid-template-columns:auto minmax(0,1fr) 72px;gap:4px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.strat li:first-child{border-top:0}
+.strat label{font-weight:600;cursor:pointer}
+.strat .d{grid-column:2/4;font-size:14px;color:var(--mute);margin:0}
+.strat .sv{text-align:right;font:600 15px "Red Hat Mono",monospace;white-space:nowrap;color:var(--hot)}
+.strat .sv.z{color:var(--mute)}
+.lossy{font-size:12px;font-weight:600;color:var(--ink);background:var(--hotsoft);border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.bar{grid-column:2/4;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot);width:0;transition:width .35s ease}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.sw{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer;margin:0;border:0;grid-row:1}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:light-dark(#fff,#f2f6fa);transition:left .2s}
+.sw:checked{background:var(--hot)}.sw:checked::after{background:var(--hotink)}.sw:checked::after{left:21px}
+.sw:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.pb{padding:16px}
+.field{display:grid;gap:6px;margin-bottom:14px}.field span{font-size:14px;font-weight:600}
+.cost{display:grid;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cost div{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cost div:first-child{border-top:0}.cost b{white-space:nowrap}
+.cost .big{background:var(--hotsoft)}.cost .big b{color:var(--hot);font-size:20px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.tv{font:14px/1.9 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;max-height:420px;overflow:auto}
+.tv span{border-radius:3px;padding:1px 0}
+.t0{background:light-dark(#bbd3e0,#5d7a8a)}.t1{background:light-dark(#e8d2c2,#6e4c3f)}.t2{background:light-dark(#f6dc8a,#76663a)}.t3{background:light-dark(#dce9f0,#4e6470)}.t4{background:light-dark(#d7c0b3,#80594a)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}.seg button[aria-pressed=true]{background:var(--hot);color:var(--hotink)}
+.sec{margin-top:20px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}textarea,.out{min-height:240px}}
+@media(max-width:600px){.strat li{grid-template-columns:auto minmax(0,1fr) 56px;padding:12px}.stat{padding:12px 14px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Token Trim</h1>
+  <p class="lede">Count the tokens in a prompt, strip what the model doesn't need, and see what you save per call and per month. The Python app in this project adds LLMLingua compression and a quality check.</p>
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="sBefore">–</b><span>tokens before</span></div>
+    <div class="stat"><b id="sAfter">–</b><span>tokens after</span></div>
+    <div class="stat hot"><b id="sPct">–</b><span id="sPctL">saved</span></div>
+    <div class="stat"><b id="sMonth">–</b><span>saved per month</span></div>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="grid2">
+    <section class="panel" aria-label="Input prompt">
+      <div class="ph">
+        <h2>Your prompt</h2>
+        <div class="row">
+          <select id="enc" aria-label="Tokenizer">
+            <option value="o200k_base">GPT-4o and newer (o200k)</option>
+            <option value="cl100k_base">GPT-4, GPT-3.5 (cl100k)</option>
+            <option value="est">Estimate: Claude, Gemini, others</option>
+          </select>
+          <button id="sample">Sample</button><button id="clear">Clear</button>
+        </div>
+      </div>
+      <textarea id="inp" spellcheck="false" aria-label="Prompt text"></textarea>
+      <div class="ph" style="border-top:1px solid var(--line);border-bottom:0">
+        <span class="meta" id="mIn"></span><span class="status" id="st">Loading tokenizer…</span>
+      </div>
+    </section>
+    <section class="panel" aria-label="Reduced prompt">
+      <div class="ph">
+        <h2>Trimmed prompt</h2>
+        <button class="pri" id="copy">Copy trimmed</button>
+      </div>
+      <pre class="out" id="out" tabindex="0"></pre>
+      <div class="ph" style="border-top:1px solid var(--line);border-bottom:0">
+        <span class="meta" id="mOut"></span><span class="meta" id="cpMsg" role="status"></span>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid3 sec">
+    <section class="panel">
+      <div class="ph"><h2>Reduction steps</h2><span class="meta">Run top to bottom · tokens saved by each</span></div>
+      <ul class="strat" id="strat"></ul>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>Cost</h2></div>
+      <div class="pb">
+        <label class="field"><span>Input price, USD per 1M tokens</span><input type="number" id="price" min="0" step="0.01" value="3"></label>
+        <label class="field"><span>Calls per day</span><input type="number" id="calls" min="0" step="1" value="1000"></label>
+        <div class="cost">
+          <div><span>Per call, before</span><b id="cB">–</b></div>
+          <div><span>Per call, after</span><b id="cA">–</b></div>
+          <div><span>Per day saved</span><b id="cD">–</b></div>
+          <div class="big"><span>Per month saved (30 days)</span><b id="cM">–</b></div>
+        </div>
+        <p class="note">$3 is an example price. Enter your model's current input price. This counts input tokens only, since trimming the prompt doesn't change what the model writes back.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel sec">
+    <div class="ph">
+      <h2>Token view</h2>
+      <div class="seg" role="group" aria-label="Show tokens for">
+        <button id="vIn" aria-pressed="false">Original</button><button id="vOut" aria-pressed="true">Trimmed</button>
+      </div>
+    </div>
+    <div class="tv" id="tv"></div>
+  </section>
+
+  <footer class="sec">
+    <p>Exact counts use OpenAI's tokenizers (js-tiktoken), running in your browser, so nothing you paste leaves it. Claude and Gemini use their own tokenizers, which aren't bundled here, so the estimate mode uses about 4 characters per token. Use the provider's token-counting API when you need exact numbers for those models. Steps marked <span class="lossy">lossy</span> can change meaning, so read the output before you use it.</p>
+  </footer>
+</div></main>
+
+<script>
+{
+const FILLER=[
+[/\b(?:hi|hello|hey)(?: there)?[,!.]?\s+/gi,''],
+[/\bi hope (?:you are|you're) (?:doing )?well[.!]?\s*/gi,''],
+[/\bas an ai(?: language model)?,?\s*/gi,''],
+[/\b(?:could|can|would) you (?:please |kindly )?([^?\n]*)\?/gi,'$1.'],[/\b(?:could|can|would) you (?:please |kindly )?/gi,''],
+[/\bi would (?:really )?like you to\s+/gi,''],
+[/\bi want you to\s+/gi,''],
+[/\bi need you to\s+/gi,''],
+[/\bplease (?:make sure to|be sure to|ensure that you)\s+/gi,''],
+[/\b(?:make sure to|be sure to)\s+/gi,''],
+[/\bit is (?:very |really )?important to note that\s+/gi,''],
+[/\bplease note that\s+/gi,''],
+[/\bplease\s+/gi,''],[/\bkindly\s+/gi,''],
+[/\b(?:basically|actually|really|literally|simply|just|very|quite)\s+/gi,''],
+[/\b(?:thank you|thanks)(?: so much| very much| a lot)?(?: in advance)?(?: for (?:your help|helping[^.!\n]*))?[,.!]*\s*/gi,''],
+[/\bi (?:really )?appreciate (?:it|your help|this)[.!]*\s*/gi,''],
+[/\bif (?:that's|that is) (?:okay|ok|alright|possible)[,.]?\s*/gi,'']];
+const SHORT=[
+[/\bdue to the fact that\b/gi,'because'],[/\bin order to\b/gi,'to'],[/\bat this point in time\b/gi,'now'],
+[/\bin the event that\b/gi,'if'],[/\ba (?:large|great) number of (?=(?:our|the|these|those|your|their|my|his|her|its)\b)/gi,'many of '],[/\ba (?:large|great) number of\b/gi,'many'],[/\bwith (?:respect|regard) to\b/gi,'re'],
+[/\bprior to\b/gi,'before'],[/\bin addition(?: to that)?,?/gi,'also'],[/\bfor example\b/gi,'e.g.'],[/\bfor instance\b/gi,'e.g.'],
+[/\bthat is to say\b/gi,'i.e.'],[/\band so on\b\.?/gi,'etc.'],[/\bapproximately\b/gi,'~'],[/\butili[sz]e\b/gi,'use'],
+[/\bin spite of the fact that\b/gi,'although'],[/\bhas the ability to\b/gi,'can'],[/\bis able to\b/gi,'can'],
+[/\bas well as\b/gi,'and'],[/\ba majority of\b/gi,'most'],[/\bon a daily basis\b/gi,'daily']];
+const STOP=new Set('a an the is are was were be been being of to in on at by for with that this these those it its as and or so very'.split(' '));
+function prose(t,f){return t.split(/(```[\s\S]*?```|`[^`\n]+`)/).map((x,i)=>i%2?x:f(x)).join('')}
+function fixCase(t){return t.replace(/(^[ \t]*(?:[-*][ \t]+)?|[.!?]\s+)([a-z])/gm,(m,p,c)=>p+c.toUpperCase())}
+function tidy(t){return t.replace(/[ \t]{2,}/g,' ').replace(/ +([,.;:!?])/g,'$1').replace(/^[ \t]*[,;]\s*/gm,'')}
+function minifyJSON(t){
+  t=t.replace(/```json\s*\n([\s\S]*?)```/g,(m,b)=>{try{return '```json\n'+JSON.stringify(JSON.parse(b))+'\n```'}catch(e){return m}});
+  try{const s=t.trim();if(/^[\[{]/.test(s))return JSON.stringify(JSON.parse(s))}catch(e){}
+  let out='',i=0;
+  while(i<t.length){const c=t[i];
+    if((c==='{'||c==='[')&&(i===0||/[\s:=(]/.test(t[i-1]))){
+      let d=0,q=false,e=false,j=i;
+      for(;j<t.length;j++){const x=t[j];if(q){if(e)e=false;else if(x==='\\')e=true;else if(x==='"')q=false;continue}
+        if(x==='"')q=true;else if(x==='{'||x==='[')d++;else if(x==='}'||x===']'){d--;if(d===0)break}}
+      if(d===0&&j<t.length){const seg=t.slice(i,j+1);
+        if(/\n/.test(seg)){try{out+=JSON.stringify(JSON.parse(seg));i=j+1;continue}catch(err){}}}
+    }
+    out+=c;i++}
+  return out}
+const STRATEGIES=[
+{id:'comments',name:'Remove HTML comments',desc:'Drops <!-- … --> notes nobody needs the model to read.',on:true,run:t=>t.replace(/<!--[\s\S]*?-->/g,'')},
+{id:'tags',name:'Strip HTML tags',desc:'Removes <div>, <span> and the like. Off by default: XML tags in prompts often matter.',on:false,lossy:true,run:t=>t.replace(/<\/?[a-zA-Z][^>]*>/g,'')},
+{id:'json',name:'Minify JSON',desc:'Rewrites pretty-printed JSON on one line, without indentation.',on:true,run:minifyJSON},
+{id:'md',name:'Strip markdown styling',desc:'Removes bold and italic markers, heading hashes and divider lines.',on:true,run:t=>prose(t,t=>t.replace(/(\*\*|__)(.+?)\1/g,'$2').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1$2').replace(/^#{1,6}\s+/gm,'').replace(/^\s*([-*_])\1{2,}\s*$/gm,''))},
+{id:'filler',name:'Cut filler phrases',desc:'Drops politeness and padding: "could you please", "basically", "thanks in advance".',on:true,run:t=>prose(t,t=>{for(const[r,s]of FILLER)t=t.replace(r,s);return fixCase(tidy(t))})},
+{id:'short',name:'Shorten wordy phrases',desc:'"in order to" → "to", "due to the fact that" → "because", "for example" → "e.g."',on:true,run:t=>prose(t,t=>{for(const[r,s]of SHORT)t=t.replace(r,s);return fixCase(tidy(t))})},
+{id:'dupes',name:'Remove duplicate lines',desc:'Keeps the first copy of any line that appears more than once.',on:true,run:t=>{const seen=new Set();return t.split('\n').filter(l=>{const k=l.trim().toLowerCase();if(!k||k==='```')return true;if(seen.has(k))return false;seen.add(k);return true}).join('\n')}},
+{id:'space',name:'Collapse whitespace',desc:'Trims trailing spaces, squeezes runs of spaces and blank lines.',on:true,run:t=>t.replace(/\r/g,'').replace(/[ \t]+$/gm,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim()},
+{id:'stop',name:'Drop stopwords',desc:'Removes "the", "a", "is", "of"… Saves a lot but the text gets terse, so check the output.',on:false,lossy:true,run:t=>prose(t,t=>t.split('\n').map(l=>l.replace(/\b[A-Za-z]+\b\s*/g,w=>STOP.has(w.trim().toLowerCase())?'':w)).join('\n').replace(/[ \t]{2,}/g,' '))}];
+if(typeof module!=='undefined')module.exports={STRATEGIES};
+
+const SAMPLE="Hi there! I hope you are doing well.\n\nI would like you to act as a **senior data analyst**. Could you please read the customer feedback below and basically summarize the main complaints? It is important to note that you should make sure to group them by product category. Please be concise.\n\n### Instructions\n- Please make sure to only use the data provided.\n- Please make sure to only use the data provided.\n- In order to keep it readable, utilize bullet points.\n- Due to the fact that the report goes to managers, avoid jargon.\n- For example, write \"slow delivery\" instead of \"logistics latency\".\n\n<!-- TODO: add sentiment scores later -->\n\nHere is the data:\n```json\n{\n  \"feedback\": [\n    {\n      \"id\": 101,\n      \"product\": \"Headphones\",\n      \"text\": \"Battery dies very quickly.\"\n    },\n    {\n      \"id\": 102,\n      \"product\": \"Smartwatch\",\n      \"text\": \"Strap broke after two weeks.\"\n    }\n  ]\n}\n```\n\nThank you so much in advance for your help!\n";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('tt-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tt-'+k,JSON.stringify(v))}catch(e){}}};
+const addScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src));document.head.appendChild(s)});
+const encs={};let enc=null,view='out';
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('en-US');
+const money=v=>v===0?'$0':v<0.01?'$'+v.toPrecision(2):'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const count=t=>!t?0:enc?enc.encode(t,[],[]).length:Math.ceil(t.length/4);
+const words=t=>(t.match(/\S+/g)||[]).length;
+const on=store.get('on',{});
+for(const s of STRATEGIES)if(s.id in on)s.on=on[s.id];
+
+$('strat').innerHTML=STRATEGIES.map(s=>`<li>
+  <input type="checkbox" class="sw" id="sw-${s.id}" ${s.on?'checked':''}>
+  <label for="sw-${s.id}">${esc(s.name)}${s.lossy?'<span class="lossy">lossy</span>':''}</label>
+  <span class="sv z" id="sv-${s.id}">0</span>
+  <p class="d">${esc(s.desc)}</p>
+  <div class="bar"><i id="bar-${s.id}"></i></div></li>`).join('');
+
+let last={inp:'',out:''};
+function run(){
+  const inp=$('inp').value;let t=inp;const before=count(inp);const saved={};
+  let prev=before;
+  for(const s of STRATEGIES){if(!s.on){saved[s.id]=null;continue}
+    try{t=s.run(t)}catch(e){}
+    const c=count(t);saved[s.id]=prev-c;prev=c}
+  const after=prev;last={inp,out:t};
+  $('out').textContent=t||' ';
+  const est=!enc?'~':'';
+  $('sBefore').textContent=est+fmt(before);$('sAfter').textContent=est+fmt(after);
+  const pct=before?Math.round((before-after)/before*100):0;
+  $('sPct').textContent=pct+'%';$('sPctL').textContent=fmt(before-after)+' tokens saved';
+  $('mIn').textContent=`${fmt(inp.length)} chars · ${fmt(words(inp))} words · ${est}${fmt(before)} tokens`;
+  $('mOut').textContent=`${fmt(t.length)} chars · ${fmt(words(t))} words · ${est}${fmt(after)} tokens`;
+  const max=Math.max(1,...Object.values(saved).filter(v=>v>0));
+  for(const s of STRATEGIES){const v=saved[s.id],el=$('sv-'+s.id);
+    el.textContent=v===null?'off':(v>0?'−':'')+fmt(Math.abs(v));el.className='sv'+(v>0?'':' z');
+    $('bar-'+s.id).style.width=(v>0?v/max*100:0)+'%'}
+  const price=Math.max(0,+$('price').value||0)/1e6,calls=Math.max(0,+$('calls').value||0);
+  const d=(before-after)*price*calls;
+  $('cB').textContent=money(before*price);$('cA').textContent=money(after*price);
+  $('cD').textContent=money(d);$('cM').textContent=money(d*30);$('sMonth').textContent=money(d*30);
+  tokens();
+  store.set('inp',inp);
+}
+function tokens(){
+  const box=$('tv'),t=view==='in'?last.inp:last.out;
+  if(!enc){box.innerHTML='<span class="status">The token view needs an exact tokenizer. Choose a GPT tokenizer above.</span>';return}
+  if(!t){box.textContent='Nothing to show yet.';return}
+  const ids=enc.encode(t,[],[]),cap=4000,parts=[];let buf=[],k=0;
+  for(let i=0;i<Math.min(ids.length,cap);i++){buf.push(ids[i]);const s=enc.decode(buf);
+    if(s.includes(String.fromCharCode(65533))&&buf.length<4&&i<ids.length-1)continue;
+    parts.push(`<span class="t${k++%5}">${esc(s)}</span>`);buf=[]}
+  box.innerHTML=parts.join('')+(ids.length>cap?`<p class="status">Showing the first ${fmt(cap)} of ${fmt(ids.length)} tokens.</p>`:'');
+}
+async function loadEnc(name){
+  if(name==='est'){enc=null;$('st').className='status';$('st').textContent='Estimate: about 4 characters per token';run();return}
+  $('st').className='status';$('st').textContent='Loading tokenizer (1–2 MB)…';
+  try{
+    if(!encs[name]){if(!window.TT)await addScript('tok/lite.js');if(!(window.TT_RANKS&&TT_RANKS[name]))await addScript('tok/'+name+'.js');encs[name]=new TT.Tiktoken(TT_RANKS[name])}
+    if($('enc').value!==name)return;
+    enc=encs[name];$('st').className='status ok';$('st').textContent='Exact count · '+name;
+  }catch(e){enc=null;$('st').className='status';$('st').textContent='Tokenizer could not load, showing estimate'}
+  run();
+}
+let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(run,180)};
+$('inp').addEventListener('input',later);
+$('strat').addEventListener('change',e=>{const s=STRATEGIES.find(x=>'sw-'+x.id===e.target.id);if(!s)return;s.on=e.target.checked;on[s.id]=s.on;store.set('on',on);run()});
+$('enc').addEventListener('change',e=>{store.set('enc',e.target.value);loadEnc(e.target.value)});
+$('price').addEventListener('input',()=>{store.set('price',$('price').value);later()});
+$('calls').addEventListener('input',()=>{store.set('calls',$('calls').value);later()});
+$('sample').addEventListener('click',()=>{$('inp').value=SAMPLE;run()});
+$('clear').addEventListener('click',()=>{$('inp').value='';run();$('inp').focus()});
+for(const[b,v]of[['vIn','in'],['vOut','out']])$(b).addEventListener('click',()=>{view=v;$('vIn').setAttribute('aria-pressed',v==='in');$('vOut').setAttribute('aria-pressed',v==='out');tokens()});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(last.out);$('cpMsg').textContent='Copied'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('cpMsg').textContent='Selected, press Ctrl+C to copy'}
+  setTimeout(()=>$('cpMsg').textContent='',2500)});
+$('inp').value=store.get('inp',SAMPLE)||SAMPLE;
+$('price').value=store.get('price','3');$('calls').value=store.get('calls','1000');
+const e0=store.get('enc','o200k_base');$('enc').value=e0;
+run();loadEnc(e0);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+tiktoken>=0.7
+streamlit>=1.50
+# for the quality check and exact Claude counts (optional)
+anthropic>=0.40
+openai>=1.50

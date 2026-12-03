@@ -1,0 +1,54 @@
+Hello! Thanks so much for helping me with this, I really appreciate it.
+
+I want you to act as an **experienced HR recruiter** who is basically an expert at screening resumes for data science roles. Could you please go through the candidate profiles below and rank them from best to worst for a Junior Data Analyst position? It is very important to note that the role is entry-level, so please don't penalise candidates for having less experience.
+
+## What I need from you
+
+- Please make sure to give each candidate a score out of 10.
+- Please make sure to give each candidate a score out of 10.
+- In order to keep it fair, utilize the same criteria for everyone.
+- Due to the fact that the hiring manager is very busy, keep each explanation to one or two sentences.
+- For example, say "strong SQL, weak communication" rather than writing a long paragraph.
+- In addition, please point out any red flags as well as any standout strengths.
+- If that's okay, also suggest one interview question for each candidate.
+
+<!-- NOTE: Ask the manager whether Python is a must-have or a nice-to-have -->
+<!-- reminder: remove the old candidate list before sending -->
+
+---
+
+### Job requirements
+
+The candidate should be able to utilize SQL and Excel on a daily basis, has the ability to build simple dashboards, and is able to explain findings to non-technical people. A large number of our reports are prepared in Power BI, and so on.
+
+### Candidates
+
+```json
+{
+  "candidates": [
+    {
+      "name": "Candidate A",
+      "degree": "B.Tech Computer Science",
+      "skills": ["SQL", "Python", "Power BI"],
+      "experience_months": 6,
+      "projects": ["Sales dashboard", "Customer churn model"]
+    },
+    {
+      "name": "Candidate B",
+      "degree": "B.Com",
+      "skills": ["Excel", "Tableau"],
+      "experience_months": 12,
+      "projects": ["Inventory tracker"]
+    },
+    {
+      "name": "Candidate C",
+      "degree": "B.Sc Statistics",
+      "skills": ["R", "SQL", "Excel"],
+      "experience_months": 0,
+      "projects": ["Survey analysis", "A/B test report"]
+    }
+  ]
+}
+```
+
+Please present the final ranking as a simple table. Thank you in advance!

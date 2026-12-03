@@ -1,0 +1,32 @@
+Hi there! I hope you are doing well.
+
+I would like you to act as a **senior data analyst**. Could you please read the customer feedback below and basically summarize the main complaints? It is important to note that you should make sure to group them by product category. Please be concise.
+
+### Instructions
+- Please make sure to only use the data provided.
+- Please make sure to only use the data provided.
+- In order to keep it readable, utilize bullet points.
+- Due to the fact that the report goes to managers, avoid jargon.
+- For example, write "slow delivery" instead of "logistics latency".
+
+<!-- TODO: add sentiment scores later -->
+
+Here is the data:
+```json
+{
+  "feedback": [
+    {
+      "id": 101,
+      "product": "Headphones",
+      "text": "Battery dies very quickly."
+    },
+    {
+      "id": 102,
+      "product": "Smartwatch",
+      "text": "Strap broke after two weeks."
+    }
+  ]
+}
+```
+
+Thank you so much in advance for your help!
