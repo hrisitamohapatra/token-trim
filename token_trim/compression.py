@@ -1,7 +1,7 @@
 """Model-based compression with Microsoft's LLMLingua-2 (optional).
 
 Install with ``pip install -r requirements-llmlingua.txt``. The first run downloads
-a ~2 GB model from Hugging Face; after that it works offline. A GPU helps but CPU
+the model from Hugging Face (Base ≈ 700 MB, Large ≈ 2 GB); after that it works offline. A GPU helps but CPU
 works for normal prompt sizes.
 
 LLMLingua-2 scores every token by how much information it carries and keeps the
